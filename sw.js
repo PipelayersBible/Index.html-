@@ -21,8 +21,8 @@
  */
 'use strict';
 
-const PB_SW_BUILD = 'r17.22 · 2026-12-08';
-const PB_SB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; // the page's supabase-js <script src> (crossorigin), read from the page by mksw.py
+const PB_SW_BUILD = 'r17.23 · 2026-12-08';
+const PB_SB_URL = ''; // r17.23: supabase-js is served from this site (pbx/, named by its fingerprint) and kept with the other parts; was the jsdelivr CDN address
 const PB_SHELL_PREFIX = 'pb-shell-';
 const PB_SHELL = PB_SHELL_PREFIX + PB_SW_BUILD.replace(/[^A-Za-z0-9.]+/g, '-');
 const PB_NET_WAIT_MS = 4000;
@@ -69,7 +69,7 @@ self.addEventListener('install', (event) => {
   // 20 s it goes on without them (the next load fills them in).
   event.waitUntil(Promise.race([
     Promise.all([
-      (async () => { try { const res = await fetch(self.registration.scope, { cache: 'no-cache', credentials: 'same-origin' }); if (pbPageOk(res)) { const buf = await res.arrayBuffer(), sha = await pbSha(buf); if ((await pbBadList()).indexOf(sha) >= 0) return; if (!(await pbLazyFetchFor(pbText(buf))) && (await pbAnyKeptPage())) return; /* hunt_nov19: its parts first */ await pbShellPut(self.registration.scope, pbPageResp(res, buf, sha)); } } catch (e) {} })(),
+      (async () => { try { const res = await fetch(self.registration.scope, { cache: 'no-cache', credentials: 'same-origin' }); if (pbPageOk(res)) { const buf = await res.arrayBuffer(), sha = await pbSha(buf); if ((await pbBadList()).indexOf(sha) >= 0) return; if (!(await pbAnyKeptPage())) { /* r17.23: nothing kept yet (a first open): the page first, then its parts */ await pbShellPut(self.registration.scope, pbPageResp(res, buf, sha)); await pbLazyFetchFor(pbText(buf)); return; } if (!(await pbLazyFetchFor(pbText(buf)))) return; /* hunt_nov19: its parts first */ await pbShellPut(self.registration.scope, pbPageResp(res, buf, sha)); } } catch (e) {} })(),
       (async () => { try { if (!pbIsLib(PB_SB_URL)) return; const res = await fetch(PB_SB_URL, { mode: 'cors', credentials: 'omit', cache: 'no-cache' }); if (pbLibOk(res)) await pbShellPut(PB_SB_URL, res); } catch (e) {} })(),
     ]),
     new Promise((r) => setTimeout(r, 20000)),
