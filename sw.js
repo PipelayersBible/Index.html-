@@ -21,7 +21,7 @@
  */
 'use strict';
 
-const PB_SW_BUILD = 'r17.32 · 2026-12-09';
+const PB_SW_BUILD = 'r17.33 · 2026-12-09';
 const PB_SB_URL = ''; // r17.23: supabase-js is served from this site (pbx/, named by its fingerprint) and kept with the other parts; was the jsdelivr CDN address
 const PB_SHELL_PREFIX = 'pb-shell-';
 const PB_SHELL = PB_SHELL_PREFIX + PB_SW_BUILD.replace(/[^A-Za-z0-9.]+/g, '-');
