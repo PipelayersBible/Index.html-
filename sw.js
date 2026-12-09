@@ -21,7 +21,7 @@
  */
 'use strict';
 
-const PB_SW_BUILD = 'r17.28 · 2026-12-08';
+const PB_SW_BUILD = 'r17.29 · 2026-12-08';
 const PB_SB_URL = ''; // r17.23: supabase-js is served from this site (pbx/, named by its fingerprint) and kept with the other parts; was the jsdelivr CDN address
 const PB_SHELL_PREFIX = 'pb-shell-';
 const PB_SHELL = PB_SHELL_PREFIX + PB_SW_BUILD.replace(/[^A-Za-z0-9.]+/g, '-');
@@ -338,13 +338,16 @@ function readOwner() {
 }
 
 function clip(s, n) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n); }
+// r17.29: safety messages that must each sound (a newer one never silently replaces an older one)
+const PB_OWN_TAG = /^(permit_due|emergency|em|em_[a-z_]+|[a-z_]*emergency[a-z_]*)$/;
+function pbHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
 
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     let d = null;
     try { d = event.data ? event.data.json() : null; } catch (e) { d = null; }
     const owner = await readOwner();
-    let title = APP_NAME, body = 'Open the app to see what’s new.', url = '#/home', tag = 'pb-general';
+    let title = APP_NAME, body = 'Open the app to see what’s new.', url = '#/home', tag = 'pb-general', renotify = false;
     if (d && typeof d === 'object') {
       // Bughunt Oct 19 (6a): an owner that couldn't be read (undefined) is no proof the message is this phone's, so a
       // message addressed to an account then gets the neutral text too (and the subscription is kept).
@@ -364,10 +367,15 @@ self.addEventListener('push', (event) => {
         body = clip(d.b, 180);
         url = SAFE_URL.test(String(d.u || '')) ? d.u : '#/home';
         tag = 'pb-' + clip(String(d.g || 'general').replace(/[^a-z_]/g, ''), 20);
+        const g = String(d.g || '');
+        if (PB_OWN_TAG.test(g)) { // r17.29: its own notification
+          const id = d.id != null && /^[A-Za-z0-9_.:-]{1,80}$/.test(String(d.id)) ? String(d.id) : pbHash(title + '\n' + body + '\n' + String(d.u || ''));
+          tag = tag + '-' + id; renotify = true;
+        }
       }
     }
     await self.registration.showNotification(title, {
-      body, tag, data: { u: url }, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'en', renotify: false,
+      body, tag, data: { u: url }, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'en', renotify,
     });
   })());
 });
